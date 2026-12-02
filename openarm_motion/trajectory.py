@@ -4,6 +4,7 @@ Pure standard library: identical validation/interpolation on PC and S600.
 """
 import bisect
 import math
+from .gripper import GRIPPERS
 
 
 def finite(values, count, label):
@@ -69,6 +70,9 @@ class Trajectory:
         envelopes={}
         for j,name in enumerate(self.names):
             limit=config['joints'][name];lo=limit.get('nominal_lower',limit['lower']);hi=limit.get('nominal_upper',limit['upper'])
+            stroke=GRIPPERS.get(name)
+            if stroke and abs(stroke.limit_open(self.points[-1][0][j])-self.points[-1][0][j])>1e-8:
+                raise ValueError(f'{name}: goal exceeds the calibrated working opening')
             if not lo-.002<=self.points[-1][0][j]<=hi+.002:raise ValueError(f'{name}: goal must be inside the original motion limits')
             start=self.points[0][0][j]
             # Allow the measured start within its small zero-side margin,

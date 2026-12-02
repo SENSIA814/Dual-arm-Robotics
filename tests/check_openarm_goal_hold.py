@@ -10,6 +10,7 @@ import time
 import zipfile
 
 from openarm_motion.session import Session
+from openarm_live_pc.model import map_feedback
 
 ROOT=Path(__file__).resolve().parents[1]/'openarm_motion_pc'
 FIXTURE='''from openarm_motion import remote_agent
@@ -37,8 +38,7 @@ def main():
             time.sleep(.02)
         raise AssertionError('Timed out: '+session.error)
     def positions():
-        return {f'openarm_{"left" if b["channel"]==1 else "right"}_{"joint"+str(m["id"]) if m["id"]<=7 else "finger_joint1"}':m['position_rad']
-                for b in session.latest['buses'] for m in b['motors']}
+        return map_feedback(session.latest)[0]
     with tempfile.TemporaryDirectory(prefix='openarm_load_test_') as folder:
         fixture=Path(folder)/'simulated_load.pyz'
         with zipfile.ZipFile(ROOT/'log/motion.pyz') as source,zipfile.ZipFile(fixture,'w',zipfile.ZIP_DEFLATED) as target:

@@ -2,6 +2,7 @@
 import math
 import time
 from . import protocol
+from .gripper import GRIPPERS
 from openarm_console.agent import Bus, Motor, enumerate_buses, PROFILES
 
 
@@ -32,7 +33,10 @@ class CANBackend:
             s=m.state or dict(position_rad=0.,velocity=0.,torque=0.,status=-1,mos_temp=0,rotor_temp=0)
             # Some DM8009 firmware does not reply to CTRL_MODE (RID 10).
             mode_ok=m.params.get(10,1 if m.id<=2 else None)==1
-            result[n]=dict(q=s['position_rad'],v=s['velocity'],torque=s['torque'],status=s['status'],time=m.last,
+            stroke=GRIPPERS.get(n)
+            result[n]=dict(q=stroke.model_position(s['position_rad']) if stroke else s['position_rad'],
+              v=s['velocity']/stroke.ratio if stroke else s['velocity'],
+              torque=s['torque']*stroke.ratio if stroke else s['torque'],status=s['status'],time=m.last,
               confirmed=m.confirmed and all(k in m.params for k in [21,22,23,8]) and m.params[8]==m.id and mode_ok,
               bus_ok=b.sock is not None and b.info['up'] and b.info['state']=='ERROR-ACTIVE' and not b.error,
               feedback_sequence=m.responses,bus=b.info['name'],motor_id=m.id,limits=list(m.limits),
@@ -47,6 +51,14 @@ class CANBackend:
 
     def command(self,n,q,v,gain):
         b,m=self.bindings[n];g=self.config['joints'][n]
+        stroke=GRIPPERS.get(n)
+        if stroke:
+            q=stroke.motor_position(stroke.limit_open(q))
+            v*=stroke.ratio
+            # MIT truncates position toward negative angles. On the left keep
+            # the lowest transmitted code on the inside of the working limit.
+            if stroke.motor_open < stroke.motor_closed:
+                q=max(q,stroke.motor_position(stroke.working_open)+2*m.limits[0]/65535)
         packet=protocol.mit(m.id,q,v,g['kp']*gain,g['kd']*gain,m.limits,b.info['fd'])
         started=time.monotonic();b.send(packet)
         return dict(payload=packet[8:16].hex(),sent=time.monotonic(),send_us=(time.monotonic()-started)*1e6)
@@ -89,6 +101,11 @@ class SimBackend:
             for i in range(1,9):
                 name=f'openarm_{side}_{"joint"+str(i) if i<=7 else "finger_joint1"}'
                 s=self.motors[name];model,v,t=PROFILES[i]
-                motors.append(dict(id=i,recv_id=i+16,fresh=True,confirmed=True,age_ms=0,position_rad=s['q'],velocity=s['v'],torque=s['torque'],status=s['status'],enabled=s['status']==1,mos_temp=25,rotor_temp=25,limits=[12.5,v,t],params={}))
+                stroke=GRIPPERS.get(name)
+                motors.append(dict(id=i,recv_id=i+16,fresh=True,confirmed=True,age_ms=0,
+                    position_rad=stroke.motor_position(s['q']) if stroke else s['q'],
+                    velocity=s['v']*stroke.ratio if stroke else s['v'],
+                    torque=s['torque']/stroke.ratio if stroke else s['torque'],
+                    status=s['status'],enabled=s['status']==1,mos_temp=25,rotor_temp=25,limits=[12.5,v,t],params={}))
             buses.append(dict(name=f'sim_can{channel}',openarm=True,channel=channel,usb_path='SIMULATION',up=True,state='ERROR-ACTIVE',motors=motors))
         return dict(type='snapshot',buses=buses)

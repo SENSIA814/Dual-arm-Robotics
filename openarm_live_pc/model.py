@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 import pinocchio as pin
+from openarm_motion.gripper import GRIPPERS
 
 SIDES = ('left', 'right')
 JOINT_NAMES = [f'openarm_{side}_{"joint"+str(i) if i<=7 else "finger_joint1"}'
@@ -105,7 +106,7 @@ class PinocchioModel:
 
 
 def map_feedback(snapshot):
-    """Direct radians; channel 1=left, channel 0=right; no zero/sign edits."""
+    """Model coordinates and a separate, unmodified motor telemetry table."""
     positions,velocities,efforts,raw={},{},{},{}
     selected=[]
     for side,channel in [('left',1),('right',0)]:
@@ -123,9 +124,10 @@ def map_feedback(snapshot):
             name=f'openarm_{side}_{"joint"+str(i) if i<=7 else "finger_joint1"}'
             for field in ['position_rad','velocity','torque']:
                 if m[field] is None or not math.isfinite(m[field]):raise ValueError(f'{name}: 非法反馈')
-            positions[name]=m['position_rad']
-            velocities[name]=m['velocity']
-            efforts[name]=m['torque']
+            stroke=GRIPPERS.get(name)
+            positions[name]=stroke.model_position(m['position_rad']) if stroke else m['position_rad']
+            velocities[name]=m['velocity']/stroke.ratio if stroke else m['velocity']
+            efforts[name]=m['torque']*stroke.ratio if stroke else m['torque']
             raw[name]=dict(bus=bus['name'],**m)
     if selected[0].get('usb_path')!=selected[1].get('usb_path'):
         raise ValueError('左右通道来自不同的 PEAK 设备，需确认接线')

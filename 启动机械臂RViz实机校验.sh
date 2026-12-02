@@ -15,6 +15,6 @@ source "$root/environment.sh"
 /usr/bin/python3 -c 'import pinocchio; print("Pinocchio", pinocchio.__version__)'
 exec 9>"$root/.live.lock"
 flock -n 9 || { echo '实机 RViz 校验已在运行，请使用已有窗口。' >&2; exit 1; }
-echo '真实反馈校验：电机角度不翻转、不补偏置。左臂 PEAK 通道 1，右臂通道 0。'
+echo '真实反馈校验：手臂使用原始角度，夹爪按各侧实测端点换算。左臂 PEAK 通道 1，右臂通道 0。'
 echo '仅查询电机，MoveIt 执行关闭。手动逐关节移动，对照 RViz；Ctrl+C 退出。'
 exec ros2 launch "$root/live.launch.py" rviz:="$rviz"

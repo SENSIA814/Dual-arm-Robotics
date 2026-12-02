@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import time
 from openarm_motion.session import LocalTransport
+from openarm_live_pc.model import map_feedback
 
 root=Path(__file__).resolve().parents[1]/'openarm_motion_pc'
 t=LocalTransport(dict(program=str(root/'log/motion.pyz')));t.connect()
@@ -18,7 +19,7 @@ try:
     last=event
     if not armed:
      assert hello and hello['simulation'] is True
-     expected={f'openarm_{"left" if b["channel"]==1 else "right"}_{"joint"+str(m["id"]) if m["id"]<=7 else "finger_joint1"}':m['position_rad'] for b in event['buses'] for m in b['motors']}
+     expected=map_feedback(event)[0]
      t.send(dict(op='arm',id='watchdog-test-simulation-only',expected_positions=expected));armed=True
     if event['mode']=='HOLD' and cut is None:cut=now
     if cut and event['mode']=='FAULT':

@@ -72,11 +72,11 @@ class LiveModelTests(unittest.TestCase):
                                           position_rad=channel+i/100,velocity=.2,torque=.3,status=0) for i in range(1,9)]}
                          for channel in [0,1]]}
 
-    def test_mapping_is_direct_and_both_grippers_are_radians(self):
+    def test_arm_mapping_is_direct_and_raw_gripper_feedback_is_preserved(self):
         p,v,t,raw=map_feedback(self.snapshot())
         self.assertEqual(p['openarm_left_joint1'],1.01)
         self.assertEqual(p['openarm_right_joint1'],.01)
-        self.assertEqual(p['openarm_left_finger_joint1'],1.08)
+        self.assertEqual(raw['openarm_left_finger_joint1']['position_rad'],1.08)
         self.assertEqual(set(p),set(JOINT_NAMES))
 
     def test_missing_stale_nan_and_ambiguous_channels_rejected(self):

@@ -102,7 +102,7 @@ class FeedbackNode(Node):
         self.timer=self.create_timer(.02,self.tick)
         self.reader.start()
         self.get_logger().info(f'Pinocchio {pin.__version__}: {len(self.engine.links)} link frames; '
-                               'direct motor radians, read-only SSH, no hardware controllers')
+                               'direct arm joints and calibrated grippers, read-only SSH')
 
     def transforms(self,poses,stamp,prefix=''):
         result=[]
@@ -127,7 +127,7 @@ class FeedbackNode(Node):
         stamp=self.get_clock().now().to_msg()
         row=DiagnosticStatus(level=level,name='OpenArm / 只读零位方向校验',hardware_id='S600 dual arm',message=message)
         row.values=[KeyValue(key='kinematics',value=f'Pinocchio {pin.__version__}'),
-                    KeyValue(key='motor_writes',value='FORBIDDEN'),KeyValue(key='joint_sign_offset',value='+1 / 0 rad')]
+                    KeyValue(key='motor_writes',value='FORBIDDEN'),KeyValue(key='joint_mapping',value='arms direct; grippers calibrated')]
         if raw:
             for name,m in raw.items():
                 row.values.append(KeyValue(key=name,value=f"{m['bus']}:{m['id']} q={m['position_rad']:+.6f} rad status={m['status']}"))

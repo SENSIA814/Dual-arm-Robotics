@@ -1,4 +1,6 @@
 Panels:
+- Class: dual_arm/GripperPanel
+  Name: 左右夹爪开度
 - Class: rviz_common/Displays
   Name: Displays
   Help Height: 0
@@ -163,8 +165,8 @@ Visualization Manager:
 Window Geometry:
   Displays:
     collapsed: false
-  Width: 2260
-  Height: 1850
+  Width: 1450
+  Height: 880
   Hide Left Dock: false
   Hide Right Dock: false
   X: 30

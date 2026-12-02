@@ -104,7 +104,7 @@ def main():
                 if engine.mode=='DISABLED':
                     try:
                         checked=engine.check(require_disabled=True)
-                        if any(abs(m['v'])>.08 for m in checked.values()):raise ValueError('请支撑机械臂并保持静止后使能')
+                        if not engine.stationary(checked):raise ValueError('请支撑机械臂并保持静止后使能')
                         ready=True
                     except Exception as exc:preflight=str(exc)
                 snap=backend.snapshot();snap.update(mode=engine.mode,reason=engine.reason,simulation=args.simulate,

@@ -3,6 +3,7 @@ import math
 import time
 from .trajectory import Trajectory
 from .stream import Stream
+from .gripper import GRIPPERS
 
 
 class Engine:
@@ -30,17 +31,22 @@ class Engine:
             if max(m['mos_temp'],m['rotor_temp'])>=70:raise ValueError(f'{n}: motor temperature >=70 C')
             lim=self.config['joints'][n]
             if not lim['lower']-.002<=m['q']<=lim['upper']+.002:raise ValueError(f'{n}: outside model position limits')
+            stroke=GRIPPERS.get(n)
+            if require_disabled and stroke and abs((m['q']-stroke.limit_open(m['q']))*stroke.ratio)>.0004:
+                label='左' if '_left_' in n else '右'
+                raise ValueError(f'{label}夹爪超过执行开度。请在未使能状态下轻轻合回至电机角 {math.degrees(stroke.motor_position(stroke.working_open)):+.2f}° 的闭合侧')
         return state
 
     def arm(self, expected):
         if self.mode!='DISABLED':raise ValueError('Disable before arming again')
         state=self.check(require_disabled=True)
         self.pending_disable.clear()
-        if set(expected)!=set(state) or any(not math.isfinite(expected[n]) or abs(expected[n]-m['q'])>.01 for n,m in state.items()):
+        if set(expected)!=set(state) or any(not math.isfinite(expected[n]) or
+                abs((expected[n]-m['q'])*(GRIPPERS[n].ratio if n in GRIPPERS else 1.))>.01 for n,m in state.items()):
             raise ValueError('Pose changed during enable confirmation; review current pose again')
-        if any(abs(m['v'])>.08 for m in state.values()):raise ValueError('Support the arms and keep them still before enabling')
+        if not self.stationary(state):raise ValueError('Support the arms and keep them still before enabling')
         if self.clock()-self.last_ping>.5:raise ValueError('PC heartbeat stale')
-        self.hold={n:m['q'] for n,m in state.items()}
+        self.hold=self.hold_positions(state)
         self.previous_command={};self.previous_command_time=None
         self.last_result=None;self.diagnostics={};self.loop_max_ms=0.;self.control_ticks=0
         self.emit('audit',operation='arm_requested',positions=self.hold)
@@ -69,6 +75,14 @@ class Engine:
         self.last_result=None;self.diagnostics={};self.loop_max_ms=0.;self.control_ticks=0
         self.mode='EXECUTING';self.reason='执行规划轨迹'
 
+    @staticmethod
+    def stationary(state):
+        return all(abs(m['v']*(GRIPPERS[n].ratio if n in GRIPPERS else 1.))<=.08 for n,m in state.items())
+
+    @staticmethod
+    def hold_positions(state):
+        return {n:GRIPPERS[n].limit_open(m['q']) if n in GRIPPERS else m['q'] for n,m in state.items()}
+
     def finish(self,status,message):
         if self.goal:
             self.last_result=dict(goal=self.goal['id'],status=status,message=message,mode='HOLD',diagnostics=self.diagnostics)
@@ -85,7 +99,7 @@ class Engine:
             self.stop_stream('VR 已停止，保持最后指令位置');return
         if goal_id and (not self.goal or self.goal['id']!=goal_id):return
         if self.mode not in ('HOLD','EXECUTING','ARMING'):return
-        state=self.check();self.hold={n:m['q'] for n,m in state.items()}
+        state=self.check();self.hold=self.hold_positions(state)
         self.finish('canceled','已取消轨迹，保持当前位置')
         self.emit('audit',operation='stop_hold',positions=self.hold)
 
@@ -172,6 +186,9 @@ class Engine:
                 if not self.stream:desired={n:(q,0.,0.) for n,q in self.hold.items()}
             if self.goal:
                 elapsed=now-self.goal['start'];path=self.goal['path'];desired.update(path.sample(elapsed))
+            for n,stroke in GRIPPERS.items():
+                q,v,a=desired[n]
+                desired[n]=(stroke.limit_open(q),v,a)
             errors={n:desired[n][0]-state[n]['q'] for n in desired}
             worst=max(errors,key=lambda n:abs(errors[n]))
             self.diagnostics=dict(goal=self.goal['id'] if self.goal else (self.stream.token if self.stream else None),elapsed=elapsed,
@@ -185,7 +202,8 @@ class Engine:
                 heartbeat_age=now-self.last_ping)
             # Check the complete batch before sending any motor command.
             for n in desired:
-                if abs(errors[n])>.2:raise ValueError(f'{n}: tracking error >0.2 rad')
+                motor_error=errors[n]*(GRIPPERS[n].ratio if n in GRIPPERS else 1.)
+                if abs(motor_error)>.2:raise ValueError(f'{n}: motor tracking error >0.2 rad')
                 limit=self.config['joints'][n].get('measured_velocity_limit',1.)
                 if abs(state[n]['v'])>limit:raise ValueError(f'{n}: measured velocity >{limit:g} rad/s')
             gain=min(1.,max(0.,(now-self.arm_started)/1.0))

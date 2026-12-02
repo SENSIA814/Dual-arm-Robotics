@@ -20,6 +20,7 @@ from std_srvs.srv import SetBool
 from moveit_msgs.msg import DisplayRobotState
 from moveit_msgs.srv import GetPositionIK,GetStateValidity
 from openarm_live_pc.model import PinocchioModel,JOINT_NAMES
+from openarm_motion.gripper import GRIPPERS
 from openarm_live_pc.feedback_node import pose_from_se3
 
 ROOT=Path(__file__).resolve().parent
@@ -155,8 +156,7 @@ class Controller(Node):
                 for n,v in solved.items():candidate[n]=base[n]+fraction*(v-base[n])
                 active.extend(solved)
                 finger=f'openarm_{side}_finger_joint1'
-                # Same V2 meaning as the original PC: 0 closed, +/-pi/4 open.
-                goal=(1-hand['trigger'])*(.7854 if side=='left' else -.7854)
+                goal=(1-hand['trigger'])*GRIPPERS[finger].working_open
                 candidate[finger]=base[finger]+max(-.12,min(.12,goal-base[finger]));active.append(finger)
                 self.seed.update(solved)
             except Exception as exc:errors.append(str(exc))

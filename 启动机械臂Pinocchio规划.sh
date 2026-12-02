@@ -11,7 +11,7 @@ for arg in "$@"; do
     *) echo "未知参数: $arg" >&2; exit 2;;
   esac
 done
-[[ -f "$root/install/local_setup.bash" && -x "$root/install/openarm_pinocchio_ik/lib/openarm_pinocchio_ik/openarm_state_validator" ]] || bash "$root/build.sh"
+[[ -f "$root/install/local_setup.bash" && -x "$root/install/openarm_pinocchio_ik/lib/openarm_pinocchio_ik/openarm_state_validator" && -f "$root/install/openarm_pinocchio_ik/lib/libgripper_panel.so" ]] || bash "$root/build.sh"
 source "$root/environment.sh"
 exec 9>"$root/.motion.lock"
 flock -n 9 || { echo '规划会话已在运行，请使用已有窗口。'; exit 1; }

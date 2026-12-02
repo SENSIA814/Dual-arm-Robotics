@@ -14,6 +14,7 @@ from moveit_msgs.srv import GetMotionPlan,GetStateValidity,ApplyPlanningScene
 from shape_msgs.msg import SolidPrimitive
 from openarm_motion.trajectory import Trajectory
 from openarm_motion.bridge import trajectory_data
+from openarm_live_pc.model import map_feedback
 
 ROOT=Path(__file__).resolve().parents[1]/'openarm_motion_pc'
 
@@ -38,7 +39,7 @@ def main():
     wait(lambda:states and states[-1]['live']);assert states[-1]['simulation'] is True and states[-1]['mode']=='DISABLED'
     config=json.loads((ROOT/'log/settings.json').read_text())
     old=json.loads((ROOT/'log/experiments/666a6c9542424629ad452929dd72e48e.json').read_text())
-    q={f'openarm_{"left" if b["channel"]==1 else "right"}_{"joint"+str(m["id"]) if m["id"]<=7 else "finger_joint1"}':m['position_rad'] for b in old['start']['buses'] for m in b['motors']}
+    q=map_feedback(old['start'])[0]
     req=GetMotionPlan.Request();motion=req.motion_plan_request;motion.group_name='both_arms';motion.start_state=robot(q)
     motion.allowed_planning_time=5.;motion.num_planning_attempts=3
     motion.max_velocity_scaling_factor=motion.max_acceleration_scaling_factor=1.
