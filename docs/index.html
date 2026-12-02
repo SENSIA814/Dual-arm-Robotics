@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Dual-arm Robotics · 双臂轨迹与控制</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --surface: #101a22; --page: #0b1218; --line: #32424a;
+      --type: #e7eee9; --soft: #b2c4c2; --mint: #9bd8ca; --apricot: #f1c69a;
+      font: 16px/1.7 "Inter", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box }
+    body { margin: 0; background: var(--page); color: var(--type) }
+    a { color: var(--mint); text-decoration-thickness: 1px; text-underline-offset: .22em }
+    a:hover, a:focus-visible { color: white }
+    a:focus-visible { outline: 2px solid var(--apricot); outline-offset: 4px }
+    header, main, footer { max-width: 72rem; margin: auto; padding-inline: clamp(1rem, 4vw, 3.25rem) }
+    header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.5rem; padding-block: 1rem; font-size: .9rem }
+    .mark { display: flex; align-items: center; gap: .65rem; font-weight: 650; letter-spacing: .02em }
+    .mark::before { content: ''; width: .8rem; height: .8rem; background: linear-gradient(135deg, var(--apricot) 45%, transparent 45% 55%, var(--mint) 55%); border-radius: 2px }
+    nav { display: flex; gap: .5rem 1.45rem; flex-wrap: wrap }
+    nav a { color: var(--soft); text-decoration: none }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+    .lead { padding-top: .5rem }
+    figure, p, dl, dd { margin: 0 }
+    img { display: block; width: 100%; height: auto }
+    .plate { background: var(--surface); border-radius: 12px; overflow: hidden }
+    .intro { display: grid; grid-template-columns: 1.15fr 1fr; align-items: start; gap: 1rem 3rem; padding: 1.6rem 0 2.4rem }
+    h2 { margin: 0; color: var(--type); font-size: clamp(1.55rem, 3.15vw, 2.65rem); line-height: 1.25; letter-spacing: -.045em }
+    p { color: var(--soft) }
+    section + section { border-top: 1px solid var(--line); padding-block: clamp(2rem, 4vw, 3.7rem) }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem 2rem; margin-bottom: 1.4rem }
+    .section-head a { font-size: .9rem; white-space: nowrap }
+    .trace-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(12rem, .72fr); gap: clamp(1.25rem, 3vw, 2.75rem); align-items: center }
+    .trace-layout dl div { padding-block: .7rem; border-bottom: 1px solid var(--line) }
+    .trace-layout dl div:first-child { padding-top: 0 }
+    dt { font-size: .85rem; color: var(--soft) }
+    dd { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: clamp(1.4rem, 2.8vw, 2rem); font-weight: 500; color: var(--mint) }
+    figcaption { color: var(--soft); font-size: .9rem; padding-top: .7rem }
+    .pipeline { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1rem 2rem; margin-top: 1.3rem }
+    .pipeline h3 { font-size: 1.05rem; margin: 0 0 .35rem; color: var(--mint) }
+    code { font-family: ui-monospace, monospace; color: var(--type) }
+    .notes { display: grid; grid-template-columns: 1fr 1.25fr; gap: 1rem 2.5rem }
+    footer { padding-block: 1.4rem 3rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 1rem; font-size: .9rem; color: var(--soft) }
+    @media (max-width: 46rem) {
+      .intro,.trace-layout,.pipeline,.notes { grid-template-columns: 1fr }
+      .intro { padding: 1.25rem 0 1.8rem }
+      .section-head { flex-wrap: wrap }
+      .trace-layout dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem }
+      .trace-layout dl div, .trace-layout dl div:first-child { padding: 0 0 .55rem }
+      .plate { border-radius: 7px }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="mark">Dual-arm Robotics</span>
+    <nav aria-label="章节">
+      <a href="#trace">实测轨迹</a><a href="#control">控制架构</a><a href="../README.md">工程说明 ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section class="lead" aria-labelledby="page-title">
+      <h1 id="page-title" class="sr-only">Dual-arm Robotics · 双臂轨迹与控制</h1>
+      <figure>
+        <img class="plate" src="assets/dual-arm.svg" width="1200" height="420" alt="Dual-arm Robotics。依据真机回 Home 前的姿态，以碰撞网格绘制。青绿色为左臂，琥珀色为右臂。">
+      </figure>
+      <div class="intro">
+        <h2>在 RViz 中规划双臂轨迹</h2>
+        <p>拖动末端，预览路径，再把轨迹交给 S600 执行。图中的双臂投影来自项目模型，姿态取自一次真机回 Home 前的关节反馈。</p>
+      </div>
+    </section>
+    <section id="trace" aria-labelledby="trace-title">
+      <div class="section-head"><h2 id="trace-title">右臂 J5 回 Home 的实测轨迹</h2><a href="assets/right-j5.svg">查看原图 ↗</a></div>
+      <div class="trace-layout">
+        <figure>
+          <img class="plate" src="assets/right-j5.svg" width="648" height="270" alt="右臂 J5 在约 2.42 秒内从约 79 度回到零位附近。橙色实线为反馈，绿色虚线为目标。">
+          <figcaption>橙色实线记录关节反馈，绿色虚线记录目标角度。此图只包含这次双臂动作的执行阶段。</figcaption>
+        </figure>
+        <dl><div><dt>执行阶段采样</dt><dd>242 点</dd></div><div><dt>末次采样反馈角</dt><dd>1.06°</dd></div></dl>
+      </div>
+      <p style="margin-top:1.2rem">约 2.42 秒时，J5 目标角已到 0° 附近。随后控制器进入 <code>HOLD</code>，继续保持末点。</p>
+    </section>
+    <section id="control" aria-labelledby="control-title">
+      <div class="section-head"><h2 id="control-title">从末端目标到电机反馈</h2><a href="assets/architecture.svg">查看原图 ↗</a></div>
+      <img class="plate" src="assets/architecture.svg" width="1200" height="382" alt="PC 通过 SSH 连接 S600，S600 本地 100 Hz 循环分别连接两路 CAN FD。">
+      <div class="pipeline">
+        <div><h3>PC · 规划</h3><p>Pinocchio 求解末端目标对应的关节角。MoveIt 2 生成轨迹，RViz 显示预览。</p></div>
+        <div><h3>S600 · 执行</h3><p>S600 经 SSH 接收轨迹，在本地 100 Hz 循环中插值，并将位置目标发给电机。</p></div>
+        <div><h3>CAN FD · 反馈</h3><p>右臂使用 <code>can0</code>，左臂使用 <code>can1</code>。每条总线连接 7 个关节电机和 1 个夹爪电机。</p></div>
+      </div>
+    </section>
+    <section class="notes" aria-labelledby="feedback-title">
+      <h2 id="feedback-title">逐个核对关节反馈</h2>
+      <p>一次接线复查中，面板先读到 9/16 个电机，缺少左臂 J2 至 J7 和夹爪。随后一次快照中，16 个电机均有反馈且均未使能。现场检查可先看面板中的缺失项，再在未使能状态下手动移动关节，核对 RViz 中的方向和零点。</p>
+    </section>
+  </main>
+  <footer><span>Dual-arm Robotics</span><a href="../README.md">查看启动说明 ↗</a></footer>
+</body>
+</html>

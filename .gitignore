@@ -21,3 +21,8 @@ verification/
 openarm_vr/certs/
 openarm_s600/source_manifest.json
 openarm_s600/deployment_manifest.json
+# Model files extracted from the versioned archive in assets/model-meshes.
+/openarm_live_pc/src/openarm_description/**/*.dae
+/openarm_live_pc/src/openarm_description/**/*.stl
+/openarm_s600/act_robot/src/openarm_description/**/*.dae
+/openarm_s600/act_robot/src/openarm_description/**/*.stl

@@ -1,0 +1,7 @@
+build/
+install/
+log/
+vendor_debs/
+vendor_ros/
+__pycache__/
+.live.lock

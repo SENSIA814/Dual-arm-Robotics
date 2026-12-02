@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="382" viewBox="0 0 1200 382" role="img" aria-labelledby="title desc">
+  <title id="title">PC 和 S600 的双臂控制架构</title>
+  <desc id="desc">PC 运行 RViz、MoveIt 2 与 Pinocchio。SSH 传输轨迹并返回状态。S600 在本地以 100 Hz 执行轨迹。右臂连接 can0，左臂连接 can1，各有七个关节和一个夹爪。</desc>
+  <rect width="1200" height="382" rx="16" fill="#101a22"/>
+  <g font-family="DejaVu Sans,Segoe UI,sans-serif">
+    <g fill="#edf5f0" font-size="40" font-weight="700"><text x="50" y="83">PC</text><text x="480" y="83">S600</text><text x="885" y="83">Dual CAN</text></g>
+    <g fill="none" stroke="#354953" stroke-width="2"><path d="M50 107h262m168 0h250m155 0h260"/></g>
+    <g fill="#d1e2df" font-size="28"><text x="50" y="171">RViz</text><text x="50" y="220">MoveIt 2</text><text x="50" y="269">Pinocchio IK</text><text x="480" y="171">Trajectory</text><text x="480" y="220">100 Hz loop</text><text x="480" y="269">Motor feedback</text></g>
+    <g stroke="#a9c4c0" stroke-width="3" fill="none" stroke-linejoin="round"><path d="M325 193h124l-11-8m11 8-11 8M449 225H325l11-8m-11 8 11 8"/><path d="M752 208h44v-45h67m-67 45v56h67"/></g>
+    <text x="387" y="166" text-anchor="middle" font-size="24" fill="#aac4c2">SSH</text>
+    <g font-size="30" font-weight="700"><text x="887" y="173" fill="#f1c69a">Right / can0</text><text x="887" y="272" fill="#9bd8ca">Left / can1</text></g>
+    <g fill="#adbfc1" font-size="22"><text x="887" y="204">7 joints + gripper</text><text x="887" y="303">7 joints + gripper</text></g>
+    <g stroke-width="4"><path stroke="#f1c69a" d="M885 220h249"/><path stroke="#9bd8ca" d="M885 318h249"/></g>
+  </g>
+</svg>
